@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeGram</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #fafafa;
+      --surface:   #ffffff;
+      --border:    #dbdbdb;
+      --text:      #262626;
+      --muted:     #8e8e8e;
+      --accent:    #0095f6;
+      --danger:    #ed4956;
+      --warn:      #f7a81b;
+      --safe:      #2ecc71;
+      --nav-h:     54px;
+      --col-w:     470px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "DM Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP NAV ──────────────────────────────────── */
+    .top-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+    }
+    .nav-logo {
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.5px;
+    }
+    .nav-icons { display: flex; gap: 18px; align-items: center; }
+    .nav-icons button {
+      background: none; border: none; cursor: pointer; padding: 4px;
+      display: flex; align-items: center;
+    }
+    .nav-icons svg { width: 24px; height: 24px; color: var(--text); }
+
+    /* ── LAYOUT ───────────────────────────────────── */
+    .page-wrap {
+      max-width: 935px;
+      margin: 0 auto;
+      padding: calc(var(--nav-h) + 24px) 20px 40px;
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+
+    .feed { flex: 0 0 var(--col-w); min-width: 0; }
+
+    .sidebar {
+      flex: 1; min-width: 0;
+      position: sticky;
+      top: calc(var(--nav-h) + 24px);
+    }
+
+    /* ── STORIES ──────────────────────────────────── */
+    .stories-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 0;
+      margin-bottom: 16px;
+    }
+    .stories-scroll {
+      display: flex; gap: 14px;
+      padding: 0 16px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .stories-scroll::-webkit-scrollbar { display: none; }
+    .story {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 5px;
+      flex-shrink: 0; cursor: pointer;
+    }
+    .story-ring {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+      padding: 2.5px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .story-ring.seen { background: var(--border); }
+    .story-avatar {
+      width: 55px; height: 55px; border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: 2.5px solid white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+    }
+    .story-name {
+      font-size: 0.68rem; color: var(--text);
+      max-width: 62px; text-align: center;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* ── POST CARD ────────────────────────────────── */
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .post-header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+    .post-user { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #f093fb, #f5576c);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; border: 1px solid var(--border);
+    }
+    .post-username { font-weight: 600; font-size: 0.88rem; }
+    .post-location { font-size: 0.72rem; color: var(--muted); }
+    .post-menu { color: var(--muted); font-size: 1.3rem; letter-spacing: 2px; cursor: pointer; }
+
+    .post-image {
+      width: 100%; aspect-ratio: 1;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 5rem; user-select: none;
+    }
+
+    .post-actions {
+      display: flex; align-items: center;
+      padding: 10px 14px 6px; gap: 14px;
+    }
+    .action-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 2px; display: flex; align-items: center;
+      transition: transform 0.15s;
+    }
+    .action-btn:active { transform: scale(0.82); }
+    .action-btn svg { width: 24px; height: 24px; }
+    .save-btn { margin-left: auto; }
+
+    .post-likes { padding: 0 14px 5px; font-size: 0.85rem; font-weight: 600; }
+
+    .post-caption { padding: 0 14px 6px; font-size: 0.85rem; line-height: 1.5; }
+    .post-caption strong { font-weight: 600; }
+    .caption-highlight { background: #fff0c0; border-radius: 3px; padding: 0 2px; font-weight: 600; }
+
+    .post-comments { padding: 0 14px 6px; }
+    .view-replies { color: var(--muted); font-size: 0.8rem; margin-bottom: 5px; cursor: pointer; }
+    .comment { font-size: 0.83rem; margin-bottom: 4px; display: flex; gap: 6px; }
+    .comment strong { font-weight: 600; flex-shrink: 0; }
+
+    .post-timestamp { padding: 0 14px 12px; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+
+    /* ── WARNING BANNER ───────────────────────────── */
+    .warning-banner {
+      display: none;
+      margin: 0 14px 8px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem; line-height: 1.5;
+      animation: slideIn 0.25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .warning-banner.severe { background: #fff0f1; border: 1.5px solid var(--danger); color: #c0392b; }
+    .warning-banner.mild   { background: #fffbf0; border: 1.5px solid var(--warn);   color: #b7770d; }
+    .warning-banner.safe   { background: #f0fff7; border: 1.5px solid var(--safe);   color: #1a7a4a; }
+    .w-title { font-weight: 700; font-size: 0.88rem; margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+
+    .label-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .label-pill {
+      background: rgba(237,73,86,0.08); color: #c0392b;
+      border: 1px solid rgba(237,73,86,0.2);
+      border-radius: 20px; padding: 2px 10px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .toxic-highlight-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .toxic-tag {
+      background: rgba(237,73,86,0.08); color: var(--danger);
+      border: 1px solid rgba(237,73,86,0.18);
+      border-radius: 12px; padding: 2px 9px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .confidence-bar { height: 4px; background: var(--border); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+    .confidence-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+    .confidence-fill.severe { background: var(--danger); }
+    .confidence-fill.mild   { background: var(--warn); }
+    .confidence-fill.safe   { background: var(--safe); }
+    .confidence-label { font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── COMPOSER ─────────────────────────────────── */
+    .composer { padding: 12px 14px 14px; border-top: 1px solid var(--border); }
+    .composer-row { display: flex; align-items: flex-start; gap: 10px; }
+    .composer-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; flex-shrink: 0; margin-top: 4px;
+    }
+    textarea#commentInput {
+      flex: 1; border: 1.5px solid var(--border);
+      border-radius: 20px; padding: 8px 14px;
+      font-family: "DM Sans", sans-serif; font-size: 0.85rem; color: var(--text);
+      resize: none; outline: none; min-height: 40px; max-height: 110px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fafafa; line-height: 1.45;
+    }
+    textarea#commentInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,149,246,0.1);
+      background: white;
+    }
+    textarea#commentInput::placeholder { color: var(--muted); }
+
+    .post-btn {
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 10px; width: 100%; padding: 10px;
+      background: linear-gradient(135deg, #0095f6, #0077c5);
+      color: white; border: none; border-radius: 8px;
+      font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; transition: opacity 0.2s; gap: 6px;
+    }
+    .post-btn:hover { opacity: 0.88; }
+    .post-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: white; border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SIDEBAR ──────────────────────────────────── */
+    .api-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #e8f5e9; color: #2e7d32;
+      border: 1px solid #a5d6a7;
+      border-radius: 20px; padding: 3px 10px;
+      font-size: 0.72rem; font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .api-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--safe);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .sidebar-profile { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .sidebar-avatar {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, #f093fb, #f5576c);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; flex-shrink: 0;
+    }
+    .sidebar-username { font-weight: 600; font-size: 0.88rem; }
+    .sidebar-name { font-size: 0.82rem; color: var(--muted); }
+    .sidebar-switch {
+      margin-left: auto; color: var(--accent);
+      font-weight: 600; font-size: 0.78rem;
+      cursor: pointer; background: none; border: none;
+    }
+
+    .suggestions-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .suggestions-title span:first-child { font-weight: 600; font-size: 0.82rem; color: var(--muted); }
+    .suggestions-title span:last-child { font-weight: 600; font-size: 0.78rem; cursor: pointer; }
+
+    .suggestion { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .sug-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .sug-info { flex: 1; min-width: 0; }
+    .sug-name { font-weight: 600; font-size: 0.82rem; }
+    .sug-sub  { font-size: 0.75rem; color: var(--muted); }
+    .sug-follow { color: var(--accent); font-weight: 600; font-size: 0.78rem; cursor: pointer; background: none; border: none; }
+    .sug-follow.following { color: var(--muted); }
+
+    .sidebar-footer { font-size: 0.68rem; color: var(--muted); line-height: 1.8; margin-top: 20px; }
+    .sidebar-footer a { color: var(--muted); text-decoration: none; }
+    .sidebar-footer a:hover { text-decoration: underline; }
+
+    @keyframes checkPop {
+      0%   { transform: scale(0.6); opacity: 0; }
+      70%  { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .check-pop { animation: checkPop 0.35s ease forwards; }
+
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .feed { flex: 1; }
+      .page-wrap { padding-left: 0; padding-right: 0; }
+      .post-card, .stories-card { border-radius: 0; border-left: none; border-right: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAV -->
+  <nav class="top-nav">
+    <span class="nav-logo">SafeGram</span>
+    <div class="nav-icons">
+      <button title="Home">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      </button>
+      <button title="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
+      <button title="New Post">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/>
+          <line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+      </button>
+      <button title="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+      </button>
+      <button title="Profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- PAGE LAYOUT -->
+  <div class="page-wrap">
+
+    <!-- FEED -->
+    <main class="feed">
+
+      <!-- Stories -->
+      <div class="stories-card">
+        <div class="stories-scroll">
+          <div class="story"><div class="story-ring"><div class="story-avatar">🌸</div></div><span class="story-name">Your story</span></div>
+          <div class="story"><div class="story-ring seen"><div class="story-avatar" style="background:linear-gradient(135deg,#f093fb,#f5576c)">🎨</div></div><span class="story-name">maya_art</span></div>
+          <div class="story"><div class="story-ring"><div class="story-avatar" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">🏄</div></div><span class="story-name">surf_leo</span></div>
+          <div class="story"><div class="story-ring"><div class="story-avatar" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">🍃</div></div><span class="story-name">eco_nina</span></div>
+          <div class="story"><div class="story-ring seen"><div class="story-avatar" style="background:linear-gradient(135deg,#fa709a,#fee140)">📸</div></div><span class="story-name">photo_k</span></div>
+          <div class="story"><div class="story-ring"><div class="story-avatar" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)">🎵</div></div><span class="story-name">music_rj</span></div>
+          <div class="story"><div class="story-ring"><div class="story-avatar" style="background:linear-gradient(135deg,#ffecd2,#fcb69f)">🌍</div></div><span class="story-name">travel_z</span></div>
+        </div>
+      </div>
+
+      <!-- Post -->
+      <div class="post-card">
+        <div class="post-header">
+          <div class="post-user">
+            <div class="avatar">😊</div>
+            <div>
+              <div class="post-username">sarah_jones</div>
+              <div class="post-location">📍 Santorini, Greece</div>
+            </div>
+          </div>
+          <div class="post-menu">···</div>
+        </div>
+
+        <div class="post-image">🌅</div>
+
+        <div class="post-actions">
+          <button class="action-btn" onclick="toggleLike(this)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+          <button class="action-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+          <button class="action-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 19-7z"/>
+            </svg>
+          </button>
+          <button class="action-btn save-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="post-likes" id="likeCount">172,846 likes</div>
+        <div class="post-caption"><strong>sarah_jones</strong> Living for these golden hour moments ✨ Some views just take your breath away 🌅</div>
+
+        <div class="post-comments">
+          <div class="view-replies">View all 284 comments</div>
+          <div id="commentsList">
+            <div class="comment"><strong>alex_m</strong><span>Epic photo! 😍</span></div>
+            <div class="comment"><strong>travel_sara</strong><span>Amazing shot, love it! ❤️</span></div>
+            <div class="comment"><strong>wanderlust_j</strong><span>Wow 😮</span></div>
+            <div class="comment"><strong>photo_carl</strong><span>Such a beautiful view!</span></div>
+          </div>
+        </div>
+
+        <div class="post-timestamp">2 hours ago</div>
+
+        <!-- Warning Banner -->
+        <div class="warning-banner" id="warningBanner">
+          <div class="w-title" id="warningTitle"></div>
+          <div id="warningBody"></div>
+          <div class="label-pills" id="labelPills"></div>
+          <div class="toxic-highlight-list" id="toxicWordsList"></div>
+          <div class="confidence-bar"><div class="confidence-fill" id="confidenceFill" style="width:0%"></div></div>
+          <div class="confidence-label" id="confidenceLabel"></div>
+        </div>
+
+        <!-- Composer -->
+        <div class="composer">
+          <div class="composer-row">
+            <div class="composer-avatar">🙋</div>
+            <textarea id="commentInput" placeholder="Add a comment..." rows="1" oninput="autoResize(this)"></textarea>
+          </div>
+          <button class="post-btn" id="postBtn" onclick="handlePost()">
+            <span id="postBtnText">Post</span>
+          </button>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <div class="api-badge">
+        <div class="api-dot"></div>
+        AI Protection Active
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="sidebar-avatar">🙋</div>
+        <div>
+          <div class="sidebar-username">you</div>
+          <div class="sidebar-name">Your Name</div>
+        </div>
+        <button class="sidebar-switch">Switch</button>
+      </div>
+
+      <div class="suggestions-title">
+        <span>Suggested for you</span>
+        <span>See All</span>
+      </div>
+
+      <div class="suggestion"><div class="sug-avatar" style="background:linear-gradient(135deg,#f093fb,#f5576c)">🎨</div><div class="sug-info"><div class="sug-name">maya_art</div><div class="sug-sub">Followed by surf_leo</div></div><button class="sug-follow" onclick="toggleFollow(this)">Follow</button></div>
+      <div class="suggestion"><div class="sug-avatar" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">🏄</div><div class="sug-info"><div class="sug-name">surf_leo</div><div class="sug-sub">New to SafeGram</div></div><button class="sug-follow" onclick="toggleFollow(this)">Follow</button></div>
+      <div class="suggestion"><div class="sug-avatar" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">🍃</div><div class="sug-info"><div class="sug-name">eco_nina</div><div class="sug-sub">Suggested for you</div></div><button class="sug-follow" onclick="toggleFollow(this)">Follow</button></div>
+      <div class="suggestion"><div class="sug-avatar" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)">🎵</div><div class="sug-info"><div class="sug-name">music_rj</div><div class="sug-sub">Followed by photo_k</div></div><button class="sug-follow" onclick="toggleFollow(this)">Follow</button></div>
+      <div class="suggestion"><div class="sug-avatar" style="background:linear-gradient(135deg,#ffecd2,#fcb69f)">🌍</div><div class="sug-info"><div class="sug-name">travel_z</div><div class="sug-sub">Suggested for you</div></div><button class="sug-follow" onclick="toggleFollow(this)">Follow</button></div>
+
+      <div class="sidebar-footer">
+        <a href="#">About</a> · <a href="#">Help</a> · <a href="#">Press</a> · <a href="#">API</a> · <a href="#">Jobs</a> · <a href="#">Privacy</a> · <a href="#">Terms</a><br><br>
+        © 2026 SAFEGRAM — AI-POWERED SAFE SOCIAL
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 110) + "px";
+    }
+
+    let liked = false, likeCount = 172846;
+    function toggleLike(btn) {
+      liked = !liked;
+      const svg = btn.querySelector("svg");
+      svg.setAttribute("fill",   liked ? "#ed4956" : "none");
+      svg.setAttribute("stroke", liked ? "#ed4956" : "currentColor");
+      likeCount += liked ? 1 : -1;
+      document.getElementById("likeCount").textContent = likeCount.toLocaleString() + " likes";
+    }
+
+    function toggleFollow(btn) {
+      btn.classList.toggle("following");
+      btn.textContent = btn.classList.contains("following") ? "Following" : "Follow";
+    }
+
+    const demoToxicWords = ["ugly","stupid","dumb","idiot","loser","hate","kill","die","worthless","trash","fat","freak","moron","pathetic","disgusting","nobody","horrible","terrible","worst","useless","failure"];
+    function demoClassify(text) {
+      const words = text.toLowerCase().match(/\b\w+\b/g) || [];
+      const found = words.filter(w => demoToxicWords.includes(w));
+      const ratio = found.length / Math.max(words.length, 1);
+      let confidence = found.length === 0 ? Math.random() * 0.15 : found.length === 1 ? 0.55 + ratio * 2 : Math.min(0.75 + ratio * 3, 0.97);
+      const isBullying = confidence >= 0.5;
+      return { is_bullying: isBullying, confidence, severity: isBullying ? (confidence >= 0.70 ? "severe" : "mild") : "none", toxic_words_found: found, label_display: [] };
+    }
+
+    async function analyzeText(text) {
+      try {
+        const res = await fetch("http://localhost:5000/predict", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }), signal: AbortSignal.timeout(3000)
+        });
+        if (!res.ok) throw new Error();
+        return await res.json();
+      } catch { return demoClassify(text); }
+    }
+
+    function showBanner(result) {
+      const banner = document.getElementById("warningBanner");
+      banner.className = "warning-banner " + (result.severity || "safe");
+
+      document.getElementById("warningTitle").innerHTML =
+        !result.is_bullying ? "✅ Looks good!" :
+        result.severity === "mild" ? "⚠️ Mild Warning" : "🚫 Post Blocked";
+
+      document.getElementById("warningBody").textContent =
+        !result.is_bullying ? "Your comment is safe to post." :
+        result.severity === "mild" ? "This content may be hurtful. Please reconsider before posting." :
+        "This content violates community guidelines and cannot be posted.";
+
+      const pills = document.getElementById("labelPills");
+      pills.innerHTML = "";
+      (result.label_display || []).forEach(l => {
+        const p = document.createElement("span"); p.className = "label-pill"; p.textContent = l; pills.appendChild(p);
+      });
+
+      const tags = document.getElementById("toxicWordsList");
+      tags.innerHTML = "";
+      (result.toxic_words_found || []).forEach(w => {
+        const t = document.createElement("span"); t.className = "toxic-tag"; t.textContent = w; tags.appendChild(t);
+      });
+
+      const pct = Math.round((result.confidence || 0) * 100);
+      const fill = document.getElementById("confidenceFill");
+      fill.style.width = pct + "%";
+      fill.className = "confidence-fill " + (result.is_bullying ? result.severity : "safe");
+      document.getElementById("confidenceLabel").textContent = `AI Confidence: ${pct}%`;
+      banner.style.display = "block";
+    }
+
+    function highlightToxic(text, words) {
+      if (!words || !words.length) return text;
+      let out = text;
+      words.forEach(w => { out = out.replace(new RegExp(`\\b(${w})\\b`, "gi"), '<span class="caption-highlight">$1</span>'); });
+      return out;
+    }
+
+    async function handlePost() {
+      const input = document.getElementById("commentInput");
+      const text  = input.value.trim();
+      if (!text) { input.focus(); return; }
+
+      const btn = document.getElementById("postBtn");
+      btn.disabled = true;
+      document.getElementById("postBtnText").innerHTML = '<div class="spinner"></div> Checking...';
+      document.getElementById("warningBanner").style.display = "none";
+
+      const result = await analyzeText(text);
+      showBanner(result);
+
+      if (!result.is_bullying) {
+        const list = document.getElementById("commentsList");
+        const c = document.createElement("div");
+        c.className = "comment check-pop";
+        c.innerHTML = `<strong>you</strong><span>${highlightToxic(text, result.toxic_words_found)}</span>`;
+        list.appendChild(c);
+        c.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        input.value = ""; input.style.height = "";
+      } else if (result.severity === "mild") {
+        input.style.borderColor = "var(--warn)";
+        setTimeout(() => input.style.borderColor = "", 3000);
+      }
+
+      btn.disabled = false;
+      document.getElementById("postBtnText").textContent = "Post";
+    }
+
+    document.getElementById("commentInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handlePost(); }
+    });
+  </script>
+</body>
+</html>
